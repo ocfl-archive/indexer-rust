@@ -19,8 +19,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use indexer::actions::{ActionChecksum, ActionJson, ActionSiegfried, ActionXml};
-use indexer::config::ConfigSiegfried;
+use indexer::actions::{ActionChecksum, ActionJson, ActionSiegfried, ActionXml, ActionYaraX};
+use indexer::config::{ConfigSiegfried, ConfigYaraX};
 use indexer::{ActionDispatcher, Config};
 
 #[test]
@@ -243,5 +243,99 @@ fn siegfried_server_mode_live_get_and_post() {
         res_stream.pronoms.iter().any(|p| p.starts_with("fmt/")),
         "expected PRONOM id, got {:?}",
         res_stream.pronoms
+    );
+}
+
+#[test]
+fn yarax_native_compile_stream_and_file_scan() {
+    let empty_cfg = ConfigYaraX {
+        enabled: true,
+        ..ConfigYaraX::default()
+    };
+    assert!(ActionYaraX::from_config("yarax", &empty_cfg).is_err());
+
+    let dir = tempfile::tempdir().unwrap();
+    let rule_path = dir.path().join("test.yar");
+    let rule_src = r#"
+rule detect_magic : sample {
+    meta:
+        description = "Matches test magic header"
+        severity = 2
+        verified = true
+    strings:
+        $m = "INDEXER_YARAX_MAGIC"
+    condition:
+        $m
+}
+"#;
+    std::fs::write(&rule_path, rule_src).unwrap();
+
+    let cfg = ConfigYaraX {
+        enabled: true,
+        rules_files: vec![rule_path.to_string_lossy().to_string()],
+        compiled: false,
+        fast_scan: true,
+        timeout: "5s".to_string(),
+        max_matches_per_pattern: 5,
+        stream_size: 4096,
+    };
+
+    let yarax_action = Arc::new(ActionYaraX::from_config("yarax", &cfg).unwrap());
+    let mut dispatcher = ActionDispatcher::new();
+    dispatcher.register(yarax_action);
+
+    let matching_data = b"prefix INDEXER_YARAX_MAGIC suffix";
+    let res_stream = dispatcher
+        .stream(&mut Cursor::new(&matching_data[..]), "match.bin", None)
+        .unwrap();
+    assert!(res_stream.errors.is_empty(), "{:?}", res_stream.errors);
+    let yara_meta = res_stream.get_metadata("yarax").expect("yarax metadata");
+    assert_eq!(yara_meta["matched"], true);
+    assert_eq!(yara_meta["rules"][0]["identifier"], "detect_magic");
+    assert_eq!(yara_meta["rules"][0]["tags"][0], "sample");
+    assert_eq!(
+        yara_meta["rules"][0]["metadata"]["description"],
+        "Matches test magic header"
+    );
+    assert_eq!(yara_meta["rules"][0]["metadata"]["severity"], 2);
+    assert_eq!(yara_meta["rules"][0]["metadata"]["verified"], true);
+
+    let non_matching_data = b"nothing interesting here";
+    let res_nomatch = dispatcher
+        .stream(&mut Cursor::new(&non_matching_data[..]), "plain.txt", None)
+        .unwrap();
+    assert!(res_nomatch.errors.is_empty(), "{:?}", res_nomatch.errors);
+    let yara_nomatch = res_nomatch.get_metadata("yarax").expect("yarax metadata");
+    assert_eq!(yara_nomatch["matched"], false);
+    assert_eq!(yara_nomatch["rules"].as_array().unwrap().len(), 0);
+
+    let sample_path = dir.path().join("sample.bin");
+    std::fs::write(&sample_path, matching_data).unwrap();
+    let res_file = dispatcher.do_file(&sample_path, None).unwrap();
+    assert!(res_file.errors.is_empty(), "{:?}", res_file.errors);
+    let yara_file = res_file.get_metadata("yarax").expect("yarax metadata");
+    assert_eq!(yara_file["matched"], true);
+    assert_eq!(yara_file["rules"][0]["identifier"], "detect_magic");
+
+    // Pre-compiled rules round-trip
+    let mut compiler = yara_x::Compiler::new();
+    compiler.add_source(rule_src).unwrap();
+    let compiled_bytes = compiler.build().serialize().unwrap();
+    let compiled_path = dir.path().join("test.yrc");
+    std::fs::write(&compiled_path, compiled_bytes).unwrap();
+
+    let compiled_cfg = ConfigYaraX {
+        enabled: true,
+        rules_files: vec![compiled_path.to_string_lossy().to_string()],
+        compiled: true,
+        ..ConfigYaraX::default()
+    };
+    let compiled_action = ActionYaraX::from_config("yarax", &compiled_cfg).unwrap();
+    let mut compiled_disp = ActionDispatcher::new();
+    compiled_disp.register(Arc::new(compiled_action));
+    let res_compiled = compiled_disp.do_file(&sample_path, None).unwrap();
+    assert_eq!(
+        res_compiled.get_metadata("yarax").unwrap()["matched"],
+        true
     );
 }
