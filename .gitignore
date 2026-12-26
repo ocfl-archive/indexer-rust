@@ -1,0 +1,24 @@
+# Rust / Cargo
+/target/
+*.rs.bk
+*.pdb
+
+# Cargo.lock wird bewusst versioniert, da das Projekt eine Binary (`identify`) bereitstellt.
+
+# IDEs / Editoren
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Betriebssystem-Dateien
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Lokale Umgebung / Logs / temporäre Dateien
+.env
+.env.*
+*.log
+*.tmp
