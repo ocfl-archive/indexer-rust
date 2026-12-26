@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! ClamAV (`clamscan`) antivirus scanning action ([`ActionClamAv`]).
+
 use std::io::Read;
 use std::path::Path;
 use std::process::Command;
@@ -37,6 +40,7 @@ pub struct ActionClamAv {
 }
 
 impl ActionClamAv {
+    /// Creates a ClamAV action from `[Clamav]` configuration.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigClamAv) -> Self {
         let name = name.into();
         let name = if name.is_empty() {

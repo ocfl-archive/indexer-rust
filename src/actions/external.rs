@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Generic HTTP microservice action ([`ActionExternal`]) configured via `[[External]]`.
+
 use std::io::Read;
 use std::path::Path;
 use std::time::Duration;
@@ -26,9 +29,12 @@ use crate::config::ConfigExternalAction;
 use crate::error::{IndexerError, Result};
 use crate::result::ResultV2;
 
+/// HTTP invocation mode for an [`ActionExternal`] endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExternalCallType {
+    /// Sends `GET` with the percent-encoded file path inserted at `%s` (or appended).
     Url,
+    /// Sends `POST` with a JSON payload `{"filename": "<path>"}`.
     JsonPost,
 }
 
@@ -43,6 +49,7 @@ pub struct ActionExternal {
 }
 
 impl ActionExternal {
+    /// Builds an external HTTP action from a single `[[External]]` config table.
     pub fn from_config(cfg: &ConfigExternalAction) -> Result<Self> {
         let call_type = match cfg.call_type.trim().to_ascii_uppercase().as_str() {
             "" | "EACTURL" => ExternalCallType::Url,

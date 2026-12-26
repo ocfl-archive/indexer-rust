@@ -13,6 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Concurrent pipeline dispatcher for streaming and local-file analysis.
+//!
+//! [`ActionDispatcher`] sniffs the first `8 KiB` of an input to determine an initial MIME type,
+//! selects matching [`Action`]s, runs them in parallel using scoped worker threads, isolates
+//! per-action errors inside [`ResultV2::errors`], and selects the highest-weighted MIME type
+//! via configured [`MimeWeight`] rules.
+
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, Read};
@@ -49,6 +57,7 @@ impl Default for ActionDispatcher {
 }
 
 impl ActionDispatcher {
+    /// Creates an empty dispatcher with no registered actions or MIME weights.
     pub fn new() -> Self {
         Self {
             actions: Vec::new(),
@@ -56,6 +65,7 @@ impl ActionDispatcher {
         }
     }
 
+    /// Builds a dispatcher from a [`Config`], registering all enabled actions and MIME rules.
     pub fn from_config(cfg: &Config) -> Result<Self> {
         let mut dispatcher = Self::new();
 
@@ -153,14 +163,17 @@ impl ActionDispatcher {
         Ok(dispatcher)
     }
 
+    /// Registers an action to be considered during dispatch.
     pub fn register(&mut self, action: Arc<dyn Action>) {
         self.actions.push(action);
     }
 
+    /// Appends a compiled MIME relevance rule used when selecting [`ResultV2::mimetype`].
     pub fn add_mime_weight(&mut self, regex: Regex, weight: i32) {
         self.mime_weights.push(MimeWeight { regex, weight });
     }
 
+    /// Returns the names of all currently registered actions in registration order.
     pub fn action_names(&self) -> Vec<&str> {
         self.actions.iter().map(|a| a.name()).collect()
     }
@@ -182,6 +195,10 @@ impl ActionDispatcher {
     }
 
     /// Streams input bytes once to all matching actions in parallel.
+    ///
+    /// Reads up to 8 KiB upfront for initial MIME sniffing, spawns one scoped worker thread per
+    /// matching action connected via a bounded `sync_channel(16)`, and fans out subsequent
+    /// 64 KiB chunks. Receivers dropped early (e.g. after an XML root match) are pruned cleanly.
     pub fn stream(
         &self,
         reader: &mut dyn Read,
@@ -393,6 +410,9 @@ impl ActionDispatcher {
     }
 }
 
+/// Determines an initial MIME type from the leading bytes (magic bytes via `infer`, file
+/// extension fallback for `.xml`/`.json`, XML declaration, JSON leading delimiter, UTF-8 check,
+/// and finally `application/octet-stream`).
 fn sniff_mime(head: &[u8], filename: &str) -> String {
     if let Some(kind) = infer::get(head) {
         return kind.mime_type().to_string();
@@ -421,6 +441,7 @@ fn sniff_mime(head: &[u8], filename: &str) -> String {
     "application/octet-stream".to_string()
 }
 
+/// Adapts an `mpsc::Receiver<Vec<u8>>` into a blocking [`Read`] stream for worker threads.
 struct ChannelReader {
     rx: mpsc::Receiver<Vec<u8>>,
     current: Vec<u8>,

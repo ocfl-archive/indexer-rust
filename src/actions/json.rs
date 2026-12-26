@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! JSON schema-heuristic format identification action ([`ActionJson`]).
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::Path;
@@ -40,6 +43,10 @@ pub struct ActionJson {
 }
 
 impl ActionJson {
+    /// Creates a JSON format matcher from `[JSON.Format.*]` configuration rules.
+    ///
+    /// All mandatory and optional field names are normalized to lowercase for case-insensitive
+    /// matching.
     pub fn new(name: impl Into<String>, formats: BTreeMap<String, ConfigJsonFormat>) -> Self {
         let name = name.into();
         let name = if name.is_empty() {

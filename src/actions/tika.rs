@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Apache Tika HTTP client action ([`ActionTika`]) for metadata and full-text extraction.
+
 use std::io::Read;
 use std::path::Path;
 use std::time::Duration;
@@ -39,6 +42,11 @@ pub struct ActionTika {
 }
 
 impl ActionTika {
+    /// Creates a Tika client action targeting `url`.
+    ///
+    /// When `field` is `Some(key)`, only that field is extracted from the first returned JSON
+    /// object (used for `fulltext` extraction of `"X-TIKA:content"`). Otherwise the full
+    /// response array is stored under `metadata[name]`.
     pub fn new(
         name: impl Into<String>,
         url: impl Into<String>,

@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Placeholder action ([`ActionNsrl`]) for NIST NSRL BadgerDB hash lookups.
+
 use std::io::Read;
 use std::path::Path;
 
@@ -28,6 +31,7 @@ pub struct ActionNsrl {
 }
 
 impl ActionNsrl {
+    /// Creates an NSRL placeholder action from `[NSRL]` configuration.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigNsrl) -> Self {
         let name = name.into();
         let name = if name.is_empty() {

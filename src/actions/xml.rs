@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Streaming XML element and attribute signature matcher ([`ActionXml`]).
+
 use std::collections::BTreeMap;
 use std::io::{BufReader, Read};
 use std::path::Path;
@@ -44,6 +47,10 @@ pub struct ActionXml {
 }
 
 impl ActionXml {
+    /// Compiles `[XML.Format.*]` signature rules into a streaming XML matcher.
+    ///
+    /// Returns [`crate::IndexerError::Regex`] if any rule with `regexp = true` contains an
+    /// invalid regular expression.
     pub fn new(name: impl Into<String>, formats: BTreeMap<String, ConfigXmlFormat>) -> Result<Self> {
         let name = name.into();
         let name = if name.is_empty() {

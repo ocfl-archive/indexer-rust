@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! HTTP client action ([`ActionSiegfried`]) for Siegfried running as `sf -serve`.
+
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::Path;
@@ -64,27 +67,37 @@ struct SfFile {
     matches: Vec<SfMatch>,
 }
 
+/// Single format match entry returned by Siegfried's JSON API.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SfMatch {
+    /// Signature namespace (for example `"pronom"`).
     #[serde(default)]
     pub ns: String,
+    /// Format identifier within the namespace (for example `"fmt/1840"` or `"UNKNOWN"`).
     #[serde(default)]
     pub id: String,
+    /// Human-readable format name.
     #[serde(default)]
     pub format: String,
+    /// Format version string, if available.
     #[serde(default)]
     pub version: String,
+    /// MIME type reported by Siegfried.
     #[serde(default)]
     pub mime: String,
+    /// Optional Siegfried format class.
     #[serde(default)]
     pub class: String,
+    /// Match basis description (for example `"byte match"` or `"container match"`).
     #[serde(default)]
     pub basis: String,
+    /// Optional diagnostic warning emitted by Siegfried.
     #[serde(default)]
     pub warning: String,
 }
 
 impl ActionSiegfried {
+    /// Creates a Siegfried HTTP client action from `[Siegfried]` configuration.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigSiegfried) -> Self {
         let name = name.into();
         let name = if name.is_empty() {
@@ -127,6 +140,7 @@ impl ActionSiegfried {
         }
     }
 
+    /// Returns the normalized base URL of the configured Siegfried server.
     pub fn base_url(&self) -> &str {
         &self.base_url
     }

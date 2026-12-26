@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Command-line interface (`identify`) for the `indexer` engine.
+//!
+//! Reads a local file or `stdin` (`--in -`), executes all matching configured actions via
+//! [`indexer::ActionDispatcher`], and writes the merged [`indexer::ResultV2`] as pretty-printed
+//! JSON to `stdout`.
+
 use std::io;
 use std::path::PathBuf;
 

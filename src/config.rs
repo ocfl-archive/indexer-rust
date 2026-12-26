@@ -13,6 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! TOML configuration schema compatible with Go `ocfl-archive/indexer`.
+//!
+//! All structs use `#[serde(default)]` and `#[serde(alias = ...)]` so both Go-style
+//! `PascalCase`/`CamelCase` keys and lowercase keys deserialize cleanly.
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -21,18 +27,30 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
 
+/// Embedded default TOML configuration compiled from `data/default.toml`.
 pub const DEFAULT_CONFIG_TOML: &str = include_str!("../data/default.toml");
 
+/// Default action name for [`crate::ActionSiegfried`].
 pub const NAME_SIEGFRIED: &str = "siegfried";
+/// Default action name for [`crate::ActionXml`].
 pub const NAME_XML: &str = "xml";
+/// Default action name for [`crate::ActionJson`].
 pub const NAME_JSON: &str = "json";
+/// Default action name for [`crate::ActionChecksum`].
 pub const NAME_CHECKSUM: &str = "checksum";
+/// Default action name for [`crate::ActionFfprobe`].
 pub const NAME_FFPROBE: &str = "ffprobe";
+/// Default action name for [`crate::ActionIdentify`].
 pub const NAME_IDENTIFY: &str = "identify";
+/// Default action name for Apache Tika metadata extraction.
 pub const NAME_TIKA: &str = "tika";
+/// Default action name for Apache Tika full-text extraction.
 pub const NAME_FULLTEXT: &str = "fulltext";
+/// Default action name for [`crate::ActionClamAv`].
 pub const NAME_CLAMAV: &str = "clamav";
+/// Default action name for [`crate::ActionNsrl`].
 pub const NAME_NSRL: &str = "nsrl";
+/// Default action name for [`crate::ActionYaraX`].
 pub const NAME_YARAX: &str = "yarax";
 
 /// Main configuration structure matching the Go `ocfl-archive/indexer` TOML schema,

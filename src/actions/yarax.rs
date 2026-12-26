@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Native YARA-X rule-based scanning action ([`ActionYaraX`]).
+
 use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
@@ -40,6 +43,10 @@ pub struct ActionYaraX {
 }
 
 impl ActionYaraX {
+    /// Builds a YARA-X action from `[YaraX]` configuration.
+    ///
+    /// Compiles one or more `.yar` source files when `cfg.compiled` is `false`, or deserializes
+    /// exactly one pre-compiled rules file when `cfg.compiled` is `true`.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigYaraX) -> Result<Self> {
         let name = name.into();
         let name = if name.is_empty() {

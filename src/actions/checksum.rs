@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Single-pass cryptographic digest calculation action ([`ActionChecksum`]).
+
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -35,6 +38,10 @@ pub struct ActionChecksum {
 }
 
 impl ActionChecksum {
+    /// Creates a checksum action for the given digest algorithm names.
+    ///
+    /// Algorithm names are trimmed and lowercased. Returns
+    /// [`IndexerError::UnsupportedDigest`] immediately if any configured digest is unknown.
     pub fn new(name: impl Into<String>, digests: Vec<String>) -> Result<Self> {
         let name = name.into();
         let name = if name.is_empty() {

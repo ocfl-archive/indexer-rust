@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Built-in and external [`crate::Action`] implementations.
+//!
+//! Each module provides a focused analyzer that can be registered directly with
+//! [`crate::ActionDispatcher::register`] or instantiated automatically via
+//! [`crate::ActionDispatcher::from_config`].
+
 pub mod checksum;
 pub mod clamav;
 pub mod external;

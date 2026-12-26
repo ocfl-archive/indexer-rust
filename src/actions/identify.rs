@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Image metadata and frame geometry extraction action ([`ActionIdentify`]) backed by ImageMagick.
+
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -48,6 +51,7 @@ pub struct ActionIdentify {
 }
 
 impl ActionIdentify {
+    /// Creates an ImageMagick identification action from `[ImageMagick]` configuration.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigImageMagick) -> Self {
         let name = name.into();
         let name = if name.is_empty() {

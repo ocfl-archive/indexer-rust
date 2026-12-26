@@ -13,6 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+//! Audio/video metadata extraction action ([`ActionFfprobe`]) backed by `ffprobe`.
+
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -55,6 +58,7 @@ pub struct ActionFfprobe {
 }
 
 impl ActionFfprobe {
+    /// Creates an FFprobe action from `[FFMPEG]` configuration.
     pub fn from_config(name: impl Into<String>, cfg: &ConfigFfmpeg) -> Self {
         let name = name.into();
         let name = if name.is_empty() {
